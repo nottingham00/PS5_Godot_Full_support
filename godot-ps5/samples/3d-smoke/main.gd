@@ -1,0 +1,197 @@
+extends Node3D
+
+# M28: authentic Godot 4.7.2 3D scene on the PS5 GLES3 runtime.
+# Everything below is original Godot 3D API: Camera3D, DirectionalLight3D,
+# MeshInstance3D/BoxMesh/SphereMesh, RigidBody3D, StaticBody3D and
+# CollisionShape3D. There is no native substitute geometry and no scripted
+# fall/contact: gravity and body_entered come from real GodotPhysics3D.
+
+const MAX_TICKS: int = 900
+const REST_TICKS_REQUIRED: int = 90
+const EXPECTED_REST_Y: float = 0.6
+const TOLERANCE: float = 0.2
+const MIN_RENDERED_FRAMES: int = 180
+
+var box: MeshInstance3D
+var box_material: StandardMaterial3D
+var sphere: RigidBody3D
+var floor_body: StaticBody3D
+var contact_ok: bool = false
+var finished: bool = false
+var x_previous: bool = false
+var x_toggle: bool = false
+var ticks: int = 0
+var rendered: int = 0
+var stable_ticks: int = 0
+var spin: float = 0.0
+
+func _ready() -> void:
+    print("GODOT_PS5_3D_BOOT")
+    print("GODOT_PS5_3D_RENDERER_METHOD method=",
+          str(ProjectSettings.get_setting("rendering/renderer/rendering_method")))
+
+    var camera := Camera3D.new()
+    camera.name = "SmokeCamera"
+    camera.position = Vector3(0.0, 3.2, 9.0)
+    add_child(camera)
+    camera.look_at(Vector3(0.0, 1.0, 0.0))
+
+    var light := DirectionalLight3D.new()
+    light.name = "SmokeLight"
+    light.rotation = Vector3(-0.7, -0.9, 0.0)
+    add_child(light)
+
+    box = MeshInstance3D.new()
+    box.name = "RotatingBox"
+    box.position = Vector3(-2.2, 1.0, 0.0)
+    var cube := BoxMesh.new()
+    cube.size = Vector3(1.8, 1.8, 1.8)
+    box.mesh = cube
+    box_material = StandardMaterial3D.new()
+    box_material.albedo_color = Color(0.95, 0.23, 0.58)
+    box.material_override = box_material
+    add_child(box)
+
+    floor_body = StaticBody3D.new()
+    floor_body.name = "GroundBody3D"
+    floor_body.position = Vector3(0.0, -0.5, 0.0)
+    var floor_mesh := MeshInstance3D.new()
+    var floor_cube := BoxMesh.new()
+    floor_cube.size = Vector3(12.0, 1.0, 12.0)
+    floor_mesh.mesh = floor_cube
+    var floor_material := StandardMaterial3D.new()
+    floor_material.albedo_color = Color(0.12, 0.32, 0.62)
+    floor_mesh.material_override = floor_material
+    floor_body.add_child(floor_mesh)
+    var floor_shape := CollisionShape3D.new()
+    var floor_box := BoxShape3D.new()
+    floor_box.size = Vector3(12.0, 1.0, 12.0)
+    floor_shape.shape = floor_box
+    floor_body.add_child(floor_shape)
+    add_child(floor_body)
+
+    sphere = RigidBody3D.new()
+    sphere.name = "FallingSphere3D"
+    sphere.position = Vector3(0.0, 5.0, 0.0)
+    sphere.contact_monitor = true
+    sphere.max_contacts_reported = 4
+    var sphere_mesh := MeshInstance3D.new()
+    var ball_mesh := SphereMesh.new()
+    ball_mesh.radius = 0.6
+    ball_mesh.height = 1.2
+    sphere_mesh.mesh = ball_mesh
+    var ball_material := StandardMaterial3D.new()
+    ball_material.albedo_color = Color(0.16, 0.95, 0.48)
+    sphere_mesh.material_override = ball_material
+    sphere.add_child(sphere_mesh)
+    var sphere_shape := CollisionShape3D.new()
+    var ball_shape := SphereShape3D.new()
+    ball_shape.radius = 0.6
+    sphere_shape.shape = ball_shape
+    sphere.add_child(sphere_shape)
+    sphere.body_entered.connect(_sphere_hit)
+    add_child(sphere)
+
+    var point_light := OmniLight3D.new()
+    point_light.name = "SmokePointLight"
+    point_light.position = Vector3(2.5, 3.0, 2.0)
+    point_light.light_color = Color(1.0, 0.85, 0.4)
+    point_light.light_energy = 2.0
+    point_light.omni_range = 8.0
+    add_child(point_light)
+    var spot_light := SpotLight3D.new()
+    spot_light.name = "SmokeSpotLight"
+    spot_light.position = Vector3(-2.5, 4.0, 2.0)
+    spot_light.light_color = Color(0.4, 0.7, 1.0)
+    spot_light.light_energy = 3.0
+    spot_light.spot_range = 10.0
+    spot_light.spot_angle = 35.0
+    add_child(spot_light)
+    print("GODOT_PS5_3D_SPOT_LIGHT_READY")
+
+    var textured_box := MeshInstance3D.new()
+    textured_box.name = "TexturedBox"
+    textured_box.position = Vector3(2.2, 1.0, 0.0)
+    var tex_cube := BoxMesh.new()
+    tex_cube.size = Vector3(1.6, 1.6, 1.6)
+    textured_box.mesh = tex_cube
+    var tex_mat := StandardMaterial3D.new()
+    var grad := GradientTexture2D.new()
+    var g := Gradient.new()
+    g.add_point(0.0, Color(1.0, 0.3, 0.3))
+    g.add_point(1.0, Color(0.3, 0.3, 1.0))
+    grad.gradient = g
+    grad.width = 64
+    grad.height = 64
+    tex_mat.albedo_texture = grad
+    textured_box.material_override = tex_mat
+    add_child(textured_box)
+    print("GODOT_PS5_3D_TEXTURE_READY")
+
+    print("GODOT_PS5_3D_LIGHT_READY")
+
+    var label := Label3D.new()
+    label.name = "SmokeLabel3D"
+    label.text = "GL3 3D"
+    label.position = Vector3(0.0, 4.5, 0.0)
+    label.modulate = Color(1.0, 1.0, 1.0)
+    label.font_size = 48
+    add_child(label)
+    print("GODOT_PS5_3D_LABEL_READY")
+
+    print("GODOT_PS5_3D_BODIES_READY")
+    print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
+
+func _sphere_hit(body: Node) -> void:
+    if body != floor_body or contact_ok:
+        return
+    contact_ok = true
+    print("GODOT_PS5_3D_CONTACT_OK y=", sphere.global_position.y)
+
+func _physics_process(_delta: float) -> void:
+    if finished:
+        return
+    ticks += 1
+    if ticks == 30 and sphere.global_position.y > 4.9:
+        _fail("GRAVITY_3D_UNAVAILABLE", 51)
+        return
+    if sphere.global_position.y < -1.0:
+        _fail("FLOOR_3D_PASSTHROUGH", 52)
+        return
+    if ticks >= MAX_TICKS:
+        _fail("TIMEOUT", 53)
+        return
+
+    var rest_ok: bool = absf(sphere.global_position.y - EXPECTED_REST_Y) < TOLERANCE
+    var speed_ok: bool = sphere.linear_velocity.length() < 0.25
+    if contact_ok and rest_ok and speed_ok and rendered >= MIN_RENDERED_FRAMES:
+        stable_ticks += 1
+        if stable_ticks >= REST_TICKS_REQUIRED:
+            finished = true
+            print("GODOT_PS5_3D_TEST_PASS ticks=", ticks,
+                  " rest_y=", sphere.global_position.y,
+                  " velocity=", sphere.linear_velocity,
+                  " rendered=", rendered)
+            get_tree().quit(0)
+    else:
+        stable_ticks = 0
+
+func _process(delta: float) -> void:
+    rendered += 1
+    spin += delta * 0.9
+    box.rotation.y = spin
+    var x_now: bool = Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+    if x_now and not x_previous:
+        x_toggle = not x_toggle
+        box_material.albedo_color = Color(0.2, 0.95, 1.0) if x_toggle else Color(0.95, 0.23, 0.58)
+        print("GODOT_PS5_3D_DUALSENSE_X spin=", spin)
+    x_previous = x_now
+
+func _fail(reason: String, code: int) -> void:
+    finished = true
+    print("GODOT_PS5_3D_FAIL_", reason,
+          " ticks=", ticks,
+          " y=", sphere.global_position.y,
+          " contact=", contact_ok,
+          " rendered=", rendered)
+    get_tree().quit(code)

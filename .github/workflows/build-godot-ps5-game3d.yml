@@ -1,0 +1,267 @@
+name: Godot PS5 GLES3 game3d TESTBUILD (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ps5-godot-game3d-smoke
+  cancel-in-progress: false
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source and fixture regression tests
+        run: |
+          set -euo pipefail
+          python3 godot-ps5/tests/test_3d_build_flags.py
+          python3 godot-ps5/tests/test_game3d_build_flags.py
+          python3 godot-ps5/tests/test_3d_smoke_fixture.py
+          python3 godot-ps5/scripts/check_overlay.py
+
+      - name: Pack and host-run an official Godot 4.7.2 3D PCK
+        run: |
+          set -euo pipefail
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -O /tmp/godot-linux.zip
+          unzip -q /tmp/godot-linux.zip -d /tmp/
+          godot=/tmp/Godot_v4.7.2-stable_linux.x86_64
+          chmod +x "$godot"
+          project=godot-ps5/samples/3d-smoke
+          "$godot" --headless --path "$project" --script res://make_pack.gd 2>&1 | tee /tmp/m29-pack.log
+          grep -Fq GODOT_PS5_3D_PCK_WRITTEN /tmp/m29-pack.log
+          test -s "$project/3d-smoke.pck"
+          "$godot" --headless --main-pack "$project/3d-smoke.pck" --quit-after 1500 2>&1 | tee /tmp/m29-host.log
+          for marker in GODOT_PS5_3D_BOOT GODOT_PS5_3D_SCENE_READY \
+                        GODOT_PS5_3D_CONTACT_OK GODOT_PS5_3D_TEST_PASS; do
+            grep -Fq "$marker" /tmp/m29-host.log
+          done
+          if grep -iE 'SCRIPT ERROR|Parse Error|Failed to load script|GODOT_PS5_3D_FAIL_' /tmp/m29-host.log; then
+            echo 'ERROR: game3d host fixture failed' >&2
+            exit 1
+          fi
+
+      - name: Bundle host-validated 3D PCK for the console
+        run: |
+          set -euo pipefail
+          python3 godot-ps5/samples/3d-smoke/make_ps5_test_bundle.py \
+            godot-ps5/samples/3d-smoke/3d-smoke.pck /tmp/m29-release
+          test -s /tmp/m29-release/GodotPS5-3D-SMOKE-TEST.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GodotPS5-M29-GAME3D-PCK-HARDWARE-ZIP
+          path: /tmp/m29-release/GodotPS5-3D-SMOKE-TEST.zip
+          if-no-files-found: error
+
+  native-ps5-build:
+    needs: host-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: GodotPS5-M29-GAME3D-PCK-HARDWARE-ZIP
+          path: /tmp/m29-bundle
+
+      - name: Install compiler and packager prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang-18 llvm-18 lld-18 \
+            scons git make pkg-config python3 unzip wget ca-certificates
+
+      - name: Clone pinned native Godot 4.7.2 and DevBridge
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch 4.7.2-stable https://github.com/godotengine/godot.git /tmp/godot
+          git clone https://github.com/Yahballon/PS5-DevBridge.git /tmp/devbridge
+          git -C /tmp/devbridge checkout ce6178ed7b7668a4686e5368971ca567b33d394b
+
+      - name: Set up audited digest-pinned PS5 graphics and SDK toolchain
+        run: |
+          set -euo pipefail
+          sed -i 's|https://zlib.net/fossils/|https://github.com/madler/zlib/releases/download/v1.3.2/|g' \
+            /tmp/devbridge/templates/simple-calc/tools/setup-native-dependencies.sh
+          prefix=$(bash godot-ps5/gpu-probe/fetch-mirrored-opengl-sdk.sh)
+          env PS5_OPENGL_PREFIX="$prefix" \
+            bash /tmp/devbridge/templates/simple-calc/tools/prepare-opengl.sh
+
+      - name: Build Godot 4.7.2 PS5 archives with the game3d module set
+        env:
+          GODOT_SOURCE: /tmp/godot
+          PS5_PAYLOAD_SDK: /tmp/devbridge/templates/simple-calc/.deps/native/ps5-payload-sdk
+          PS5_CLANG: clang-18
+          BUILD_JOBS: '4'
+          GODOT_MODULE_SET: game3d
+          GODOT_PS5_GLES3_ARCHIVES: '1'
+          GODOT_PS5_DISPLAY_EXPERIMENT: '1'
+          GODOT_PS5_NATIVE_GLES3: '1'
+          GODOT_PS5_AUDIOOUT: '1'
+        run: |
+          set -euo pipefail
+          sdk="$PS5_PAYLOAD_SDK/target/lib/libSceAudioOut.so"
+          test -s "$sdk"
+          echo "GODOT_PS5_M29_AUDIOOUT_IMPORT_PRESENT=$sdk"
+          bash godot-ps5/scripts/build-engine.sh
+          python3 godot-ps5/scripts/package_static_engine.py \
+            /tmp/godot /tmp/godot-game3d-archives.zip --min-archives 8
+          llvm-nm-18 /tmp/godot/bin/libgodot_ps5.ps5.template_debug.x86_64.a | \
+            grep -F 'godot_ps5_set_graphics_hooks'
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('/tmp/godot/godot-ps5-full-manifest.json').read_text())
+          libs = [entry['path'] for entry in manifest['archives']]
+          required = [
+              'libmodule_godot_physics_3d.', 'libmodule_godot_physics_2d.',
+              'libmodule_gltf.', 'libmodule_meshoptimizer.',
+              'libmodule_basis_universal.', 'libmodule_ktx.',
+              'libmodule_visual_shader.', 'libmodule_navigation_3d.',
+              'libmodule_gridmap.', 'libmodule_csg.', 'libmodule_noise.',
+              'libmodule_regex.', 'libmodule_zip.',
+              'libmodule_ogg.', 'libmodule_vorbis.', 'libmodule_mp3.',
+              '/freetype/libfreetype_builtin.',
+          ]
+          forbidden = [
+              'libmodule_raycast.', 'libmodule_jolt_physics.',
+              'libmodule_lightmapper_rd.', 'libmodule_xatlas_unwrap.',
+              'libmodule_vhacd.', 'libmodule_openxr.', 'libmodule_webxr.',
+              'libmodule_mobile_vr.', 'libmodule_mono.',
+          ]
+          for token in required:
+              assert any(token in p for p in libs), f'MISSING {token}: {libs}'
+          for token in forbidden:
+              assert not any(token in p for p in libs), f'FORBIDDEN {token}: {libs}'
+          mods = Path('/tmp/godot/modules/modules_enabled.gen.h').read_text()
+          for macro in ('MODULE_GODOT_PHYSICS_3D_ENABLED',
+                        'MODULE_GODOT_PHYSICS_2D_ENABLED',
+                        'MODULE_GLTF_ENABLED', 'MODULE_VISUAL_SHADER_ENABLED',
+                        'MODULE_NAVIGATION_3D_ENABLED', 'MODULE_OGG_ENABLED',
+                        'MODULE_VORBIS_ENABLED', 'MODULE_MP3_ENABLED'):
+              assert macro in mods, f'MISSING macro {macro}'
+          assert 'MODULE_RAYCAST_ENABLED' not in mods
+          print('GODOT_PS5_M29_GAME3D_ARCHIVES_OK')
+          PY
+
+      - name: Stage an isolated PPSA99847 game3d test title
+        run: |
+          set -euo pipefail
+          cp -a /tmp/devbridge/templates/simple-calc /tmp/godot-game3d-app
+          mkdir -p /tmp/godot-game3d-app/assets/godot
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          src = Path('/tmp/m29-bundle/GodotPS5-3D-SMOKE-TEST.zip')
+          out = Path('/tmp/m29-bundle/unpacked')
+          with zipfile.ZipFile(src) as z:
+              z.extractall(out)
+          data = (out/'GodotPS5/games/3d-smoke.pck').read_bytes()
+          assert data[:4] == b'GDPC'
+          Path('/tmp/godot-game3d-app/assets/godot/visual-smoke.pck').write_bytes(data)
+          Path('/tmp/godot-game3d-app/assets/godot/3d-smoke.pck').write_bytes(data)
+          print('GODOT_PS5_M29_PCK_EXTRACTED')
+          PY
+          python3 godot-ps5/scripts/stage_native_link.py \
+            --godot /tmp/godot --app /tmp/godot-game3d-app \
+            --entry godot-ps5/native/gles3_canvas_main.cpp
+          app_src=/tmp/godot-game3d-app/src/godot-smoke
+          mkdir -p "$app_src/platform/ps5" "$app_src/runtime"
+          cp /tmp/devbridge/templates/simple-calc/src/platform/ps5/display_egl.cpp \
+             /tmp/devbridge/templates/simple-calc/src/platform/ps5/system.cpp \
+             "$app_src/platform/ps5/"
+          cp /tmp/devbridge/templates/simple-calc/src/runtime/app_heap.c \
+             /tmp/devbridge/templates/simple-calc/src/runtime/native_mmap.c \
+             /tmp/devbridge/templates/simple-calc/src/runtime/runtime_shims.c \
+             "$app_src/runtime/"
+          cp godot-ps5/engine/platform/ps5/graphics_hooks_ps5.h "$app_src/"
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          shim = Path('/tmp/godot-game3d-app/src/godot-smoke/runtime/runtime_shims.c')
+          code = shim.read_text()
+          pattern = r'\nvoid openlog\(const char \*identifier, int option, int facility\)\s*\{\s*\(void\)identifier;\s*\(void\)option;\s*\(void\)facility;\s*\}\s*'
+          code, count = re.subn(pattern, '\n', code)
+          assert count == 1, f'expected one stand-alone openlog shim, got {count}'
+          assert 'int mkstemps(' in code and 'hui_release_splash' in code
+          shim.write_text(code)
+          print('PS5 full Godot libc openlog provider preserved; duplicate removed')
+          PY
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('/tmp/godot-game3d-app')
+          data = json.loads((root/'sce_sys/param.json').read_text())
+          data.update(titleId='PPSA99847', conceptId='99847',
+                      contentId='UP9000-PPSA99847_00-GODOTGLES3CANVAS',
+                      contentVersion='01.000.023')
+          data['localizedParameters']['en-US']['titleName'] = 'Godot PS5 game3d TESTBUILD v0.4.0'
+          assert len(data['contentId'].split('_00-')[1]) == 16
+          (root/'sce_sys/param.json').write_text(json.dumps(data, indent=2) + '\n')
+          base = Path('/tmp/devbridge/templates/simple-calc/GNUmakefile').read_text().splitlines()
+          original = (root/'GNUmakefile').read_text()
+          flags = [line for line in base if line.startswith(
+              ('APP_DEFINITIONS :=', 'APP_INCLUDE_PATHS :=',
+               'APP_IMPORT_STUBS :=', 'APP_WRAP_SYMBOLS :='))]
+          assert len(flags) == 4
+          audio_import = root/'.deps/native/ps5-payload-sdk/target/lib/libSceAudioOut.so'
+          assert audio_import.is_file() and audio_import.stat().st_size > 0
+          flags = [line + ' .deps/native/ps5-payload-sdk/target/lib/libSceAudioOut.so'
+                   if line.startswith('APP_IMPORT_STUBS :=') else line for line in flags]
+          original = original.replace('APP_STATIC_ARCHIVES := ',
+              'APP_STATIC_ARCHIVES := .deps/ps5-opengl/libps5opengl-group.a ', 1)
+          (root/'GNUmakefile').write_text('\n'.join(flags) + '\n' + original)
+          print('GODOT_PS5_M29_STAGED_PPSA99847_GAME3D')
+          PY
+
+      - name: Native ELF link, weak-TLS fallback and signed ZIP
+        run: |
+          set -euo pipefail
+          (cd /tmp/godot-game3d-app && env PS5_CLANG=clang-18 USE_CCACHE=0 BUILD_JOBS=4 \
+            make USE_CCACHE=0 BUILD_JOBS=4 app) 2>&1 | tee /tmp/godot-game3d-link.log || {
+            test -s /tmp/godot-game3d-app/build/llvm-pie.elf
+            python3 godot-ps5/scripts/resolve_weak_tls.py \
+              --elf /tmp/godot-game3d-app/build/llvm-pie.elf \
+              --build-sh /tmp/godot-game3d-app/tools/build.sh
+            (cd /tmp/godot-game3d-app && env PS5_CLANG=clang-18 USE_CCACHE=0 BUILD_JOBS=4 \
+              make USE_CCACHE=0 BUILD_JOBS=4 app) 2>&1 | tee -a /tmp/godot-game3d-link.log
+          }
+
+      - name: Validate signed game3d TESTBUILD (PS5 hardware still untested)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, struct, zipfile
+          p = Path('/tmp/godot-game3d-app/dist/PPSA99847.zip')
+          assert p.is_file() and p.stat().st_size > 100_000
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              paths = z.namelist()
+              assert all(n.startswith('PPSA99847/') and '..' not in Path(n).parts for n in paths)
+              assert 'PPSA99847/eboot.bin' in paths
+              assert 'PPSA99847/assets/godot/visual-smoke.pck' in paths
+              assert 'PPSA99847/assets/godot/3d-smoke.pck' in paths
+              elf = z.read('PPSA99847/eboot.bin')
+              assert len(elf) > 1_000_000 and elf[:4] == struct.pack('<I', 0x1d3d154f)
+              meta = json.loads(z.read('PPSA99847/sce_sys/param.json'))
+              assert meta['titleId'] == 'PPSA99847'
+              assert meta['contentVersion'] == '01.000.023'
+          print('GODOT_PS5_M29_SIGNED_GAME3D_TESTBUILD_OK', hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Godot-PS5-M29-GAME3D-v0.4.0-PS5-HARDWARE-UNTESTED
+          path: /tmp/godot-game3d-app/dist/PPSA99847.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Godot-PS5-M29-Game3D-Link-Diagnostics
+          path: /tmp/godot-game3d-link.log
+          if-no-files-found: warn
