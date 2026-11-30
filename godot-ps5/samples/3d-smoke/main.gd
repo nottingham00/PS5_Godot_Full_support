@@ -473,6 +473,27 @@ func _ready() -> void:
     add_child(notifier)
     print("GODOT_PS5_3D_NOTIFIER_READY")
 
+    # AudioStreamPlayer3D (spatial 3D audio) with procedural sine wave
+    var audio := AudioStreamPlayer3D.new()
+    audio.name = "SmokeAudio3D"
+    audio.position = Vector3(0.0, 1.0, 0.0)
+    var wav := AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = 22050
+    wav.stereo = false
+    var samples := 22050
+    var data := PackedByteArray()
+    data.resize(samples * 2)
+    for i in range(samples):
+        var v := int(sin(i * 0.1) * 16000.0)
+        data[i * 2] = v & 0xff
+        data[i * 2 + 1] = (v >> 8) & 0xff
+    wav.data = data
+    audio.stream = wav
+    add_child(audio)
+    audio.play()
+    print("GODOT_PS5_3D_AUDIO3D_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
