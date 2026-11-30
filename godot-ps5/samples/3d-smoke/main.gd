@@ -318,6 +318,41 @@ func _ready() -> void:
     add_child(cb)
     print("GODOT_PS5_3D_CHARBODY_READY")
 
+    # Skeleton3D + BoneAttachment3D
+    var skel := Skeleton3D.new()
+    skel.name = "SmokeSkeleton"
+    skel.position = Vector3(-2.0, 0.0, 3.0)
+    var bone_idx := skel.add_bone("root")
+    skel.set_bone_rest(bone_idx, Transform3D())
+    skel.set_bone_pose_position(bone_idx, Vector3(0, 0, 0))
+    add_child(skel)
+    var attach := BoneAttachment3D.new()
+    attach.bone_name = "root"
+    skel.add_child(attach)
+    var attach_mesh := MeshInstance3D.new()
+    attach_mesh.mesh = SphereMesh.new()
+    attach.add_child(attach_mesh)
+    print("GODOT_PS5_3D_SKELETON_READY")
+
+    # GPUParticles3D
+    var particles := GPUParticles3D.new()
+    particles.name = "SmokeParticles"
+    particles.position = Vector3(0.0, 2.0, 1.0)
+    particles.amount = 64
+    particles.lifetime = 1.5
+    var pmat := ParticleProcessMaterial.new()
+    pmat.direction = Vector3(0, 1, 0)
+    pmat.spread = 30.0
+    pmat.initial_velocity_min = 1.0
+    pmat.initial_velocity_max = 3.0
+    pmat.gravity = Vector3(0, -3.0, 0)
+    particles.process_material = pmat
+    particles.draw_pass_1 = SphereMesh.new()
+    particles.draw_pass_1.radius = 0.05
+    particles.draw_pass_1.height = 0.1
+    add_child(particles)
+    print("GODOT_PS5_3D_PARTICLES_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
