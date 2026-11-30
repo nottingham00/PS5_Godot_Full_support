@@ -261,6 +261,63 @@ func _ready() -> void:
     add_child(mmi)
     print("GODOT_PS5_3D_MULTIMESH_READY")
 
+    # Path3D + PathFollow3D
+    var path := Path3D.new()
+    path.name = "SmokePath"
+    var curve := Curve3D.new()
+    curve.add_point(Vector3(-3, 0.5, 0))
+    curve.add_point(Vector3(0, 1.5, 0))
+    curve.add_point(Vector3(3, 0.5, 0))
+    path.curve = curve
+    add_child(path)
+    var pf := PathFollow3D.new()
+    pf.name = "PathFollower"
+    path.add_child(pf)
+    pf.progress_ratio = 0.5
+    var pf_mesh := MeshInstance3D.new()
+    pf_mesh.mesh = SphereMesh.new()
+    pf.add_child(pf_mesh)
+    print("GODOT_PS5_3D_PATH_READY")
+
+    # SpringArm3D
+    var spring := SpringArm3D.new()
+    spring.name = "SmokeSpringArm"
+    spring.position = Vector3(0.0, 3.0, 5.0)
+    spring.spring_length = 4.0
+    add_child(spring)
+    var spring_cam := Camera3D.new()
+    spring.add_child(spring_cam)
+    print("GODOT_PS5_3D_SPRINGARM_READY")
+
+    # Area3D
+    var area := Area3D.new()
+    area.name = "SmokeArea3D"
+    area.position = Vector3(0.0, 1.0, 0.0)
+    var area_shape := CollisionShape3D.new()
+    var area_sphere := SphereShape3D.new()
+    area_sphere.radius = 2.0
+    area_shape.shape = area_sphere
+    area.add_child(area_shape)
+    add_child(area)
+    print("GODOT_PS5_3D_AREA_READY")
+
+    # CharacterBody3D
+    var cb := CharacterBody3D.new()
+    cb.name = "SmokeCharacterBody"
+    cb.position = Vector3(2.0, 0.5, -1.0)
+    var cb_shape := CollisionShape3D.new()
+    var cb_box := BoxShape3D.new()
+    cb_box.size = Vector3(0.8, 1.6, 0.8)
+    cb_shape.shape = cb_box
+    cb.add_child(cb_shape)
+    var cb_mesh := MeshInstance3D.new()
+    var cb_boxm := BoxMesh.new()
+    cb_boxm.size = Vector3(0.8, 1.6, 0.8)
+    cb_mesh.mesh = cb_boxm
+    cb.add_child(cb_mesh)
+    add_child(cb)
+    print("GODOT_PS5_3D_CHARBODY_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
