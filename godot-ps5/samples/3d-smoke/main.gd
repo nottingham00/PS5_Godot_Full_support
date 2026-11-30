@@ -39,7 +39,22 @@ func _ready() -> void:
     var light := DirectionalLight3D.new()
     light.name = "SmokeLight"
     light.rotation = Vector3(-0.7, -0.9, 0.0)
+    light.shadow_enabled = true
     add_child(light)
+
+    var env := WorldEnvironment.new()
+    env.name = "SmokeEnvironment"
+    var environment := Environment.new()
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky.sky_material = sky_mat
+    sky.radiance_size = 2
+    environment.background_mode = Environment.BG_SKY
+    environment.sky = sky
+    environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.environment = environment
+    add_child(env)
+    print("GODOT_PS5_3D_ENV_READY")
 
     box = MeshInstance3D.new()
     box.name = "RotatingBox"
@@ -138,6 +153,32 @@ func _ready() -> void:
     label.font_size = 48
     add_child(label)
     print("GODOT_PS5_3D_LABEL_READY")
+
+    var csg := CSGBox3D.new()
+    csg.name = "SmokeCSGBox"
+    csg.position = Vector3(0.0, 0.5, -2.5)
+    csg.size = Vector3(1.2, 1.2, 1.2)
+    var csg_mat := StandardMaterial3D.new()
+    csg_mat.albedo_color = Color(0.9, 0.9, 0.2)
+    csg.material_override = csg_mat
+    add_child(csg)
+    print("GODOT_PS5_3D_CSG_READY")
+
+    var anim_player := AnimationPlayer.new()
+    anim_player.name = "SmokeAnimator"
+    add_child(anim_player)
+    var anim := Animation.new()
+    anim.length = 2.0
+    anim.loop_mode = Animation.LOOP_LINEAR
+    var track := anim.add_track(Animation.TYPE_VALUE)
+    anim.track_set_path(track, "RotatingBox:rotation:y")
+    anim.track_insert_key(track, 0.0, 0.0)
+    anim.track_insert_key(track, 2.0, TAU)
+    var lib := AnimationLibrary.new()
+    lib.add_animation("spin", anim)
+    anim_player.add_animation_library("", lib)
+    anim_player.play("spin")
+    print("GODOT_PS5_3D_ANIM_READY")
 
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")

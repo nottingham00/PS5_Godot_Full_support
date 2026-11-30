@@ -22,14 +22,17 @@ script = (sample / 'main.gd').read_text()
 for api in ('Camera3D', 'DirectionalLight3D', 'MeshInstance3D', 'BoxMesh',
             'SphereMesh', 'RigidBody3D', 'StaticBody3D', 'CollisionShape3D',
             'body_entered', 'linear_velocity', 'OmniLight3D', 'Label3D',
-            'SpotLight3D', 'GradientTexture2D', 'StandardMaterial3D'):
+            'SpotLight3D', 'GradientTexture2D', 'StandardMaterial3D',
+            'WorldEnvironment', 'Environment', 'Sky', 'ProceduralSkyMaterial',
+            'CSGBox3D', 'AnimationPlayer', 'Animation', 'AnimationLibrary'):
     assert api in script, api
 for marker in ('GODOT_PS5_3D_BOOT', 'GODOT_PS5_3D_SCENE_READY',
                'GODOT_PS5_3D_BODIES_READY', 'GODOT_PS5_3D_CONTACT_OK',
                'GODOT_PS5_3D_TEST_PASS', 'GODOT_PS5_3D_FAIL_',
                'GODOT_PS5_3D_DUALSENSE_X', 'GODOT_PS5_3D_LIGHT_READY',
                'GODOT_PS5_3D_LABEL_READY', 'GODOT_PS5_3D_SPOT_LIGHT_READY',
-               'GODOT_PS5_3D_TEXTURE_READY'):
+               'GODOT_PS5_3D_TEXTURE_READY', 'GODOT_PS5_3D_ENV_READY',
+               'GODOT_PS5_3D_CSG_READY', 'GODOT_PS5_3D_ANIM_READY'):
     assert marker in script, marker
 assert 'position.y' in script  # physics-driven position, not a scripted fall
 
