@@ -409,6 +409,20 @@ func _ready() -> void:
     add_child(pin)
     print("GODOT_PS5_3D_JOINT_READY")
 
+    # Decal
+    var decal := Decal.new()
+    decal.name = "SmokeDecal"
+    decal.position = Vector3(0.0, 0.01, 0.0)
+    decal.size = Vector3(3.0, 1.0, 3.0)
+    var decal_tex := GradientTexture2D.new()
+    var dg := Gradient.new()
+    dg.add_point(0.0, Color(1,1,1,0.6))
+    dg.add_point(1.0, Color(1,0,0,0.6))
+    decal_tex.gradient = dg
+    decal.texture_albedo = decal_tex
+    add_child(decal)
+    print("GODOT_PS5_3D_DECAL_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
