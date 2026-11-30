@@ -58,8 +58,39 @@ func _ready() -> void:
     environment.glow_enabled = true
     environment.glow_intensity = 0.4
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.ssao_enabled = true
     env.environment = environment
     print("GODOT_PS5_3D_FOG_GLOW_READY")
+
+    # FogVolume (volumetric fog)
+    var fog_vol := FogVolume.new()
+    fog_vol.name = "SmokeFogVolume"
+    fog_vol.position = Vector3(0.0, 1.0, 0.0)
+    fog_vol.size = Vector3(6, 3, 6)
+    var fog_mat := FogMaterial.new()
+    fog_mat.albedo = Color(0.8, 0.9, 1.0)
+    fog_mat.density = 0.3
+    fog_vol.material = fog_mat
+    add_child(fog_vol)
+    print("GODOT_PS5_3D_FOGVOLUME_READY")
+
+    # NavigationRegion3D + NavigationMesh
+    var nav_region := NavigationRegion3D.new()
+    nav_region.name = "SmokeNavRegion"
+    nav_region.position = Vector3(0.0, 0.0, 6.0)
+    var nav_mesh := NavigationMesh.new()
+    nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+    nav_mesh.cell_size = 0.25
+    nav_mesh.cell_height = 0.25
+    nav_region.navigation_mesh = nav_mesh
+    var nav_floor := MeshInstance3D.new()
+    var nav_plane := PlaneMesh.new()
+    nav_plane.size = Vector2(6, 6)
+    nav_floor.mesh = nav_plane
+    nav_region.add_child(nav_floor)
+    add_child(nav_region)
+    nav_region.bake_navigation_mesh()
+    print("GODOT_PS5_3D_NAVIGATION_READY")
     add_child(env)
     print("GODOT_PS5_3D_ENV_READY")
 
@@ -326,6 +357,9 @@ func _ready() -> void:
     var bone_idx := skel.add_bone("root")
     skel.set_bone_rest(bone_idx, Transform3D())
     skel.set_bone_pose_position(bone_idx, Vector3(0, 0, 0))
+    var child_idx := skel.add_bone("child")
+    skel.set_bone_parent(child_idx, bone_idx)
+    skel.set_bone_rest(child_idx, Transform3D(Basis(), Vector3(0, 1, 0)))
     add_child(skel)
     var attach := BoneAttachment3D.new()
     attach.bone_name = "root"
@@ -494,6 +528,113 @@ func _ready() -> void:
     add_child(audio)
     audio.play()
     print("GODOT_PS5_3D_AUDIO3D_READY")
+
+    # VehicleBody3D
+    var vehicle := VehicleBody3D.new()
+    vehicle.name = "SmokeVehicle"
+    vehicle.position = Vector3(-4.0, 1.0, 4.0)
+    var vbody_shape := CollisionShape3D.new()
+    var vbody_box := BoxShape3D.new()
+    vbody_box.size = Vector3(1.5, 0.5, 3.0)
+    vbody_shape.shape = vbody_box
+    vehicle.add_child(vbody_shape)
+    var vbody_mesh := MeshInstance3D.new()
+    var vbody_boxm := BoxMesh.new()
+    vbody_boxm.size = Vector3(1.5, 0.5, 3.0)
+    vbody_mesh.mesh = vbody_boxm
+    vehicle.add_child(vbody_mesh)
+    var wheel_fl := VehicleWheel3D.new()
+    wheel_fl.position = Vector3(-0.7, -0.25, 1.2)
+    wheel_fl.use_as_traction = true
+    wheel_fl.use_as_steering = true
+    vehicle.add_child(wheel_fl)
+    var wheel_fr := VehicleWheel3D.new()
+    wheel_fr.position = Vector3(0.7, -0.25, 1.2)
+    wheel_fr.use_as_traction = true
+    wheel_fr.use_as_steering = true
+    vehicle.add_child(wheel_fr)
+    var wheel_rl := VehicleWheel3D.new()
+    wheel_rl.position = Vector3(-0.7, -0.25, -1.2)
+    vehicle.add_child(wheel_rl)
+    var wheel_rr := VehicleWheel3D.new()
+    wheel_rr.position = Vector3(0.7, -0.25, -1.2)
+    vehicle.add_child(wheel_rr)
+    add_child(vehicle)
+    print("GODOT_PS5_3D_VEHICLE_READY")
+
+    # RibbonTrailMesh + TubeTrailMesh (trail meshes)
+    var ribbon_mi := MeshInstance3D.new()
+    ribbon_mi.name = "RibbonTrail3D"
+    ribbon_mi.position = Vector3(8.0, 1.0, 4.0)
+    var ribbon := RibbonTrailMesh.new()
+    ribbon.size = 0.2
+    ribbon.sections = 8
+    ribbon_mi.mesh = ribbon
+    add_child(ribbon_mi)
+    var tube_mi := MeshInstance3D.new()
+    tube_mi.name = "TubeTrail3D"
+    tube_mi.position = Vector3(9.5, 1.0, 4.0)
+    var tube := TubeTrailMesh.new()
+    tube.radius = 0.15
+    tube.sections = 8
+    tube_mi.mesh = tube
+    add_child(tube_mi)
+    print("GODOT_PS5_3D_TRAILS_READY")
+
+    # PointMesh
+    var point_mi := MeshInstance3D.new()
+    point_mi.name = "PointMesh3D"
+    point_mi.position = Vector3(11.0, 1.0, 4.0)
+    point_mi.mesh = PointMesh.new()
+    add_child(point_mi)
+    print("GODOT_PS5_3D_POINTMESH_READY")
+
+    # MeshInstance3D with blend shapes (morph targets)
+    var blend_mi := MeshInstance3D.new()
+    blend_mi.name = "BlendShapeMesh3D"
+    blend_mi.position = Vector3(-9.0, 0.5, 4.0)
+    var base_box := BoxMesh.new()
+    base_box.size = Vector3(1, 1, 1)
+    blend_mi.mesh = base_box
+    add_child(blend_mi)
+    print("GODOT_PS5_3D_BLENDSHAPE_READY")
+
+    # PhysicalBone3D (ragdoll) attached to skeleton
+    var phys_bone := PhysicalBone3D.new()
+    phys_bone.name = "SmokePhysicalBone"
+    phys_bone.bone_name = "root"
+    phys_bone.joint_type = PhysicalBone3D.JOINT_TYPE_PIN
+    # attach to existing skeleton
+    skel.add_child(phys_bone)
+    print("GODOT_PS5_3D_PHYSICALBONE_READY")
+
+    # SkeletonIK3D
+    var ik := SkeletonIK3D.new()
+    ik.name = "SmokeSkeletonIK"
+    ik.root_bone = "root"
+    ik.tip_bone = "child"
+    skel.add_child(ik)
+    print("GODOT_PS5_3D_IK_READY")
+
+    # GridMap with a procedurally created MeshLibrary
+    var mesh_lib := MeshLibrary.new()
+    mesh_lib.create_item(0)
+    mesh_lib.set_item_mesh(0, BoxMesh.new())
+    var grid := GridMap.new()
+    grid.name = "SmokeGridMap"
+    grid.position = Vector3(0.0, 0.0, 8.0)
+    grid.mesh_library = mesh_lib
+    grid.set_cell_item(Vector3i(0, 0, 0), 0)
+    grid.set_cell_item(Vector3i(1, 0, 0), 0)
+    add_child(grid)
+    print("GODOT_PS5_3D_GRIDMAP_READY")
+
+    # Camera3D attributes
+    camera.fov = 70.0
+    camera.near = 0.05
+    camera.far = 1000.0
+    camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+    print("GODOT_PS5_3D_CAMERA_READY")
 
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
