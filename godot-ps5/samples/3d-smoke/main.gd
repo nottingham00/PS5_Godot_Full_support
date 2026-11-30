@@ -433,6 +433,19 @@ func _ready() -> void:
     add_child(occluder)
     print("GODOT_PS5_3D_OCCLUDER_READY")
 
+    # SubViewport rendering a 3D scene
+    var sv := SubViewport.new()
+    sv.name = "SmokeSubViewport"
+    sv.size = Vector2i(256, 256)
+    sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    var sv_cam := Camera3D.new()
+    sv.add_child(sv_cam)
+    var sv_mesh := MeshInstance3D.new()
+    sv_mesh.mesh = BoxMesh.new()
+    sv.add_child(sv_mesh)
+    add_child(sv)
+    print("GODOT_PS5_3D_SUBVIEWPORT_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
