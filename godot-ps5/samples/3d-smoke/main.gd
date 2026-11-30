@@ -423,6 +423,16 @@ func _ready() -> void:
     add_child(decal)
     print("GODOT_PS5_3D_DECAL_READY")
 
+    # OccluderInstance3D
+    var occluder := OccluderInstance3D.new()
+    occluder.name = "SmokeOccluder"
+    occluder.position = Vector3(6.0, 1.0, 0.0)
+    var box_oc := BoxOccluder3D.new()
+    box_oc.size = Vector3(2, 2, 2)
+    occluder.occluder = box_oc
+    add_child(occluder)
+    print("GODOT_PS5_3D_OCCLUDER_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
