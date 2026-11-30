@@ -353,6 +353,62 @@ func _ready() -> void:
     add_child(particles)
     print("GODOT_PS5_3D_PARTICLES_READY")
 
+    # ORMMaterial3D
+    var orm_mi := MeshInstance3D.new()
+    orm_mi.name = "ORMMesh3D"
+    orm_mi.position = Vector3(-9.0, 0.5, 0.0)
+    orm_mi.mesh = SphereMesh.new()
+    var orm_mat := ORMMaterial3D.new()
+    orm_mat.albedo_color = Color(0.2, 0.8, 0.5)
+    orm_mi.material_override = orm_mat
+    add_child(orm_mi)
+    print("GODOT_PS5_3D_ORM_READY")
+
+    # ShaderMaterial
+    var shader_mi := MeshInstance3D.new()
+    shader_mi.name = "ShaderMesh3D"
+    shader_mi.position = Vector3(-10.5, 0.5, 0.0)
+    shader_mi.mesh = BoxMesh.new()
+    var sh := Shader.new()
+    sh.code = "shader_type spatial;\nvoid fragment() { ALBEDO = vec3(1.0, 0.5, 0.0); }\n"
+    var shmat := ShaderMaterial.new()
+    shmat.shader = sh
+    shader_mi.material_override = shmat
+    add_child(shader_mi)
+    print("GODOT_PS5_3D_SHADER_READY")
+
+    # Joint3D (PinJoint3D)
+    var rb_a := RigidBody3D.new()
+    rb_a.name = "JointBodyA"
+    rb_a.position = Vector3(4.0, 3.0, -4.0)
+    var rba_shape := CollisionShape3D.new()
+    var rba_sphere := SphereShape3D.new()
+    rba_sphere.radius = 0.3
+    rba_shape.shape = rba_sphere
+    rb_a.add_child(rba_shape)
+    var rba_mesh := MeshInstance3D.new()
+    rba_mesh.mesh = SphereMesh.new()
+    rba_mesh.mesh.radius = 0.3
+    rba_mesh.mesh.height = 0.6
+    rb_a.add_child(rba_mesh)
+    add_child(rb_a)
+    var rb_b := RigidBody3D.new()
+    rb_b.name = "JointBodyB"
+    rb_b.position = Vector3(4.0, 1.5, -4.0)
+    var rbb_shape := CollisionShape3D.new()
+    var rbb_sphere := SphereShape3D.new()
+    rbb_sphere.radius = 0.3
+    rbb_shape.shape = rbb_sphere
+    rb_b.add_child(rbb_shape)
+    add_child(rb_b)
+    var pin := PinJoint3D.new()
+    pin.name = "SmokePinJoint"
+    pin.position = Vector3(4.0, 2.25, -4.0)
+    pin.node_a = rb_a.get_path()
+    pin.node_b = rb_b.get_path()
+    add_child(pin)
+    print("GODOT_PS5_3D_JOINT_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
