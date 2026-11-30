@@ -215,6 +215,52 @@ func _ready() -> void:
     add_child(text_mesh_inst)
     print("GODOT_PS5_3D_TEXTMESH_READY")
 
+    # CSG variants
+    var csg_variants = [["Sph", CSGSphere3D.new(), Vector3(-4.0,0.6, -2.5)],
+                        ["Cyl", CSGCylinder3D.new(), Vector3(-5.5,0.6,-2.5)],
+                        ["Tor", CSGTorus3D.new(), Vector3(-7.0,0.6,-2.5)]]
+    for ci in csg_variants:
+        var c: CSGShape3D = ci[1]
+        c.name = "CSG_" + ci[0]
+        c.position = ci[2]
+        var cm := StandardMaterial3D.new()
+        cm.albedo_color = Color(0.8, 0.4, 0.9)
+        c.material_override = cm
+        add_child(c)
+    print("GODOT_PS5_3D_CSGVARIANTS_READY")
+
+    # ArrayMesh via SurfaceTool
+    var st := SurfaceTool.new()
+    st.begin(Mesh.PRIMITIVE_TRIANGLES)
+    st.set_normal(Vector3(0, 1, 0))
+    st.add_vertex(Vector3(-0.5, 0, -0.5))
+    st.set_normal(Vector3(0, 1, 0))
+    st.add_vertex(Vector3(0.5, 0, -0.5))
+    st.set_normal(Vector3(0, 1, 0))
+    st.add_vertex(Vector3(0, 0, 0.5))
+    var arr_mesh := st.commit()
+    var arr_mi := MeshInstance3D.new()
+    arr_mi.name = "ArrayMesh3D"
+    arr_mi.position = Vector3(0.0, 0.1, 2.5)
+    arr_mi.mesh = arr_mesh
+    add_child(arr_mi)
+    print("GODOT_PS5_3D_ARRAYMESH_READY")
+
+    # MultiMeshInstance3D
+    var mm := MultiMesh.new()
+    mm.transform_format = MultiMesh.TRANSFORM_3D
+    mm.instance_count = 8
+    mm.mesh = BoxMesh.new()
+    for i in range(8):
+        var t := Transform3D()
+        t.origin = Vector3(i * 1.5 - 5.0, 0.5, 4.0)
+        mm.set_instance_transform(i, t)
+    var mmi := MultiMeshInstance3D.new()
+    mmi.name = "MultiMesh3D"
+    mmi.multimesh = mm
+    add_child(mmi)
+    print("GODOT_PS5_3D_MULTIMESH_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
