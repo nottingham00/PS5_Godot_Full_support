@@ -24,7 +24,18 @@ for api in ('Camera3D', 'DirectionalLight3D', 'MeshInstance3D', 'BoxMesh',
             'body_entered', 'linear_velocity', 'OmniLight3D', 'Label3D',
             'SpotLight3D', 'GradientTexture2D', 'StandardMaterial3D',
             'WorldEnvironment', 'Environment', 'Sky', 'ProceduralSkyMaterial',
-            'CSGBox3D', 'AnimationPlayer', 'Animation', 'AnimationLibrary'):
+            'CSGBox3D', 'CSGSphere3D', 'CSGCylinder3D', 'CSGTorus3D',
+            'CSGShape3D', 'AnimationPlayer', 'Animation', 'AnimationLibrary',
+            'CylinderMesh', 'CapsuleMesh', 'TorusMesh', 'PrismMesh',
+            'PlaneMesh', 'QuadMesh', 'TextMesh', 'SurfaceTool',
+            'MultiMesh', 'MultiMeshInstance3D', 'Path3D', 'Curve3D',
+            'PathFollow3D', 'SpringArm3D', 'Area3D', 'CharacterBody3D',
+            'Skeleton3D', 'BoneAttachment3D', 'GPUParticles3D',
+            'ParticleProcessMaterial', 'Decal', 'OccluderInstance3D',
+            'BoxOccluder3D', 'VisibleOnScreenNotifier3D', 'SubViewport',
+            'ORMMaterial3D', 'Shader', 'ShaderMaterial', 'PinJoint3D',
+            'SoftBody3D', 'ReflectionProbe', 'AudioStreamPlayer3D',
+            'AudioStreamWAV'):
     assert api in script, api
 for marker in ('GODOT_PS5_3D_BOOT', 'GODOT_PS5_3D_SCENE_READY',
                'GODOT_PS5_3D_BODIES_READY', 'GODOT_PS5_3D_CONTACT_OK',
@@ -32,7 +43,18 @@ for marker in ('GODOT_PS5_3D_BOOT', 'GODOT_PS5_3D_SCENE_READY',
                'GODOT_PS5_3D_DUALSENSE_X', 'GODOT_PS5_3D_LIGHT_READY',
                'GODOT_PS5_3D_LABEL_READY', 'GODOT_PS5_3D_SPOT_LIGHT_READY',
                'GODOT_PS5_3D_TEXTURE_READY', 'GODOT_PS5_3D_ENV_READY',
-               'GODOT_PS5_3D_CSG_READY', 'GODOT_PS5_3D_ANIM_READY'):
+               'GODOT_PS5_3D_CSG_READY', 'GODOT_PS5_3D_ANIM_READY',
+               'GODOT_PS5_3D_FOG_GLOW_READY', 'GODOT_PS5_3D_PRIMITIVES_READY',
+               'GODOT_PS5_3D_TEXTMESH_READY', 'GODOT_PS5_3D_CSGVARIANTS_READY',
+               'GODOT_PS5_3D_ARRAYMESH_READY', 'GODOT_PS5_3D_MULTIMESH_READY',
+               'GODOT_PS5_3D_PATH_READY', 'GODOT_PS5_3D_SPRINGARM_READY',
+               'GODOT_PS5_3D_AREA_READY', 'GODOT_PS5_3D_CHARBODY_READY',
+               'GODOT_PS5_3D_SKELETON_READY', 'GODOT_PS5_3D_PARTICLES_READY',
+               'GODOT_PS5_3D_DECAL_READY', 'GODOT_PS5_3D_OCCLUDER_READY',
+               'GODOT_PS5_3D_SUBVIEWPORT_READY', 'GODOT_PS5_3D_ORM_READY',
+               'GODOT_PS5_3D_SHADER_READY', 'GODOT_PS5_3D_JOINT_READY',
+               'GODOT_PS5_3D_SOFTBODY_READY', 'GODOT_PS5_3D_REFLECTIONPROBE_READY',
+               'GODOT_PS5_3D_NOTIFIER_READY', 'GODOT_PS5_3D_AUDIO3D_READY'):
     assert marker in script, marker
 assert 'position.y' in script  # physics-driven position, not a scripted fall
 

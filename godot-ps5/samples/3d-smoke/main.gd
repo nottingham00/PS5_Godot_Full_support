@@ -59,6 +59,7 @@ func _ready() -> void:
     environment.glow_intensity = 0.4
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.environment = environment
+    print("GODOT_PS5_3D_FOG_GLOW_READY")
     add_child(env)
     print("GODOT_PS5_3D_ENV_READY")
 
