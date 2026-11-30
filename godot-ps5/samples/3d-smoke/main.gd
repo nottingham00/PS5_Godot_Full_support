@@ -465,6 +465,14 @@ func _ready() -> void:
     add_child(probe)
     print("GODOT_PS5_3D_REFLECTIONPROBE_READY")
 
+    # VisibleOnScreenNotifier3D
+    var notifier := VisibleOnScreenNotifier3D.new()
+    notifier.name = "SmokeNotifier"
+    notifier.position = Vector3(0.0, 1.0, 0.0)
+    notifier.aabb = AABB(Vector3(-1,-1,-1), Vector3(2,2,2))
+    add_child(notifier)
+    print("GODOT_PS5_3D_NOTIFIER_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
