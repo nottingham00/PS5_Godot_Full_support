@@ -52,6 +52,12 @@ func _ready() -> void:
     environment.background_mode = Environment.BG_SKY
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.6, 0.7, 0.9)
+    environment.fog_density = 0.02
+    environment.glow_enabled = true
+    environment.glow_intensity = 0.4
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.environment = environment
     add_child(env)
     print("GODOT_PS5_3D_ENV_READY")
