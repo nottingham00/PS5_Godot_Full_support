@@ -186,6 +186,35 @@ func _ready() -> void:
     anim_player.play("spin")
     print("GODOT_PS5_3D_ANIM_READY")
 
+    # Primitives
+    var prim_defs = [["Cyl", CylinderMesh.new(), Vector3(4.0, 0.5, 0.0)],
+                     ["Cap", CapsuleMesh.new(), Vector3(5.5, 0.6, 0.0)],
+                     ["Tor", TorusMesh.new(), Vector3(7.0, 0.5, 0.0)],
+                     ["Pri", PrismMesh.new(), Vector3(8.5, 0.6, 0.0)],
+                     ["Pla", PlaneMesh.new(), Vector3(10.0, 0.0, 0.0)],
+                     ["Qua", QuadMesh.new(), Vector3(11.5, 0.8, 0.0)]]
+    for pd in prim_defs:
+        var mi := MeshInstance3D.new()
+        mi.name = "Prim_" + pd[0]
+        mi.position = pd[2]
+        mi.mesh = pd[1]
+        var m := StandardMaterial3D.new()
+        m.albedo_color = Color(randf(), randf(), randf())
+        mi.material_override = m
+        add_child(mi)
+    print("GODOT_PS5_3D_PRIMITIVES_READY")
+
+    # TextMesh
+    var text_mesh_inst := MeshInstance3D.new()
+    text_mesh_inst.name = "TextMesh3D"
+    text_mesh_inst.position = Vector3(0.0, 2.5, -4.0)
+    var text_mesh := TextMesh.new()
+    text_mesh.text = "Godot 3D"
+    text_mesh.font_size = 32
+    text_mesh_inst.mesh = text_mesh
+    add_child(text_mesh_inst)
+    print("GODOT_PS5_3D_TEXTMESH_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
