@@ -446,6 +446,25 @@ func _ready() -> void:
     add_child(sv)
     print("GODOT_PS5_3D_SUBVIEWPORT_READY")
 
+    # SoftBody3D
+    var soft := SoftBody3D.new()
+    soft.name = "SmokeSoftBody"
+    soft.position = Vector3(6.0, 2.0, -4.0)
+    var soft_mesh := SphereMesh.new()
+    soft_mesh.radius = 0.6
+    soft_mesh.height = 1.2
+    soft.mesh = soft_mesh
+    add_child(soft)
+    print("GODOT_PS5_3D_SOFTBODY_READY")
+
+    # ReflectionProbe
+    var probe := ReflectionProbe.new()
+    probe.name = "SmokeReflectionProbe"
+    probe.position = Vector3(0.0, 1.0, 0.0)
+    probe.size = Vector3(10, 5, 10)
+    add_child(probe)
+    print("GODOT_PS5_3D_REFLECTIONPROBE_READY")
+
     print("GODOT_PS5_3D_BODIES_READY")
     print("GODOT_PS5_3D_SCENE_READY mesh_count=4")
 
