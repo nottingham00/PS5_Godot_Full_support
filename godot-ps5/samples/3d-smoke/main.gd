@@ -589,15 +589,6 @@ func _ready() -> void:
     add_child(point_mi)
     print("GODOT_PS5_3D_POINTMESH_READY")
 
-    # MeshInstance3D with blend shapes (morph targets)
-    var blend_mi := MeshInstance3D.new()
-    blend_mi.name = "BlendShapeMesh3D"
-    blend_mi.position = Vector3(-9.0, 0.5, 4.0)
-    var base_box := BoxMesh.new()
-    base_box.size = Vector3(1, 1, 1)
-    blend_mi.mesh = base_box
-    add_child(blend_mi)
-    print("GODOT_PS5_3D_BLENDSHAPE_READY")
 
     # PhysicalBone3D (ragdoll) attached to skeleton
     var phys_bone := PhysicalBone3D.new()
