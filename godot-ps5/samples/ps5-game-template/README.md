@@ -24,3 +24,9 @@ A minimal Godot 4 project pre-configured for the Godot PS5 port.
 - Keep 2D default gravity 980 and 3D gravity 9.8 (already set).
 - DualSense input: use `Input` / `JOY_BUTTON_*` / `JOY_AXIS_*` as in the samples.
 - Buffered logging: leave `/data/GodotPS5/m26_log_mode.txt` absent for 60 FPS.
+
+## 2D performance tips (many entities)
+- Use `MultiMeshInstance2D` for identical sprites to reduce draw calls (see `samples/2d-stress`).
+- Avoid per-frame `print()` in `_process` — logging stalls the render thread even when buffered.
+- Prefer object pooling over `instantiate()`/`queue_free()` in hot loops.
+- Keep `present_mode.txt` absent (VSync) for stable 60 FPS; only use "immediate" for A/B testing.
