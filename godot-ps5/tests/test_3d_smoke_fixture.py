@@ -38,7 +38,8 @@ for api in ('Camera3D', 'DirectionalLight3D', 'MeshInstance3D', 'BoxMesh',
             'AudioStreamWAV', 'FogVolume', 'FogMaterial', 'NavigationRegion3D',
             'NavigationMesh', 'VehicleBody3D', 'VehicleWheel3D', 'RibbonTrailMesh',
             'TubeTrailMesh', 'PointMesh', 'PhysicalBone3D', 'SkeletonIK3D',
-            'GridMap', 'MeshLibrary'):
+            'GridMap', 'MeshLibrary', 'ArrayMesh', 'add_blend_shape',
+             'add_surface_from_arrays', 'set_blend_shape_value'):
     assert api in script, api
 for marker in ('GODOT_PS5_3D_BOOT', 'GODOT_PS5_3D_SCENE_READY',
                'GODOT_PS5_3D_BODIES_READY', 'GODOT_PS5_3D_CONTACT_OK',
@@ -60,7 +61,7 @@ for marker in ('GODOT_PS5_3D_BOOT', 'GODOT_PS5_3D_SCENE_READY',
                'GODOT_PS5_3D_NOTIFIER_READY', 'GODOT_PS5_3D_AUDIO3D_READY',
                'GODOT_PS5_3D_FOGVOLUME_READY', 'GODOT_PS5_3D_NAVIGATION_READY',
                'GODOT_PS5_3D_VEHICLE_READY', 'GODOT_PS5_3D_TRAILS_READY',
-               'GODOT_PS5_3D_POINTMESH_READY',
+               'GODOT_PS5_3D_POINTMESH_READY', 'GODOT_PS5_3D_BLENDSHAPE_READY',
                'GODOT_PS5_3D_PHYSICALBONE_READY', 'GODOT_PS5_3D_IK_READY',
                'GODOT_PS5_3D_GRIDMAP_READY', 'GODOT_PS5_3D_CAMERA_READY'):
     assert marker in script, marker

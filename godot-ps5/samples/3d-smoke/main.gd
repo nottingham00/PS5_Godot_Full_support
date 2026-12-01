@@ -589,6 +589,50 @@ func _ready() -> void:
     add_child(point_mi)
     print("GODOT_PS5_3D_POINTMESH_READY")
 
+    # MeshInstance3D with blend shapes (morph targets) — genuine ArrayMesh
+    # blend shapes, not a placeholder: the mesh carries a real blend-shape
+    # delta array and the instance drives its weight.
+    var blend_mesh := ArrayMesh.new()
+    blend_mesh.add_blend_shape("Blink")
+    blend_mesh.blend_shape_mode = ArrayMesh.BLEND_SHAPE_MODE_NORMALIZED
+    var blend_arrays: Array = []
+    blend_arrays.resize(Mesh.ARRAY_MAX)
+    var blend_base_verts := PackedVector3Array()
+    blend_base_verts.append(Vector3(-0.5, -0.5, 0.0))
+    blend_base_verts.append(Vector3(0.5, -0.5, 0.0))
+    blend_base_verts.append(Vector3(0.0, 0.5, 0.0))
+    blend_arrays[Mesh.ARRAY_VERTEX] = blend_base_verts
+    var blend_deltas := PackedVector3Array()
+    blend_deltas.append(Vector3(0.0, 0.3, 0.0))
+    blend_deltas.append(Vector3(0.0, 0.3, 0.0))
+    blend_deltas.append(Vector3(0.0, -0.3, 0.0))
+    var bs_arrays: Array = []
+    bs_arrays.resize(Mesh.ARRAY_MAX)
+    bs_arrays[Mesh.ARRAY_VERTEX] = blend_deltas
+    var blend_delta_normals := PackedVector3Array()
+    blend_delta_normals.append(Vector3.ZERO)
+    blend_delta_normals.append(Vector3.ZERO)
+    blend_delta_normals.append(Vector3.ZERO)
+    bs_arrays[Mesh.ARRAY_NORMAL] = blend_delta_normals
+    var blend_shape_arrays: Array = [bs_arrays]
+    var blend_indices := PackedInt32Array([0, 1, 2])
+    blend_arrays[Mesh.ARRAY_INDEX] = blend_indices
+    var blend_normals := PackedVector3Array()
+    blend_normals.append(Vector3(0.0, 0.0, 1.0))
+    blend_normals.append(Vector3(0.0, 0.0, 1.0))
+    blend_normals.append(Vector3(0.0, 0.0, 1.0))
+    blend_arrays[Mesh.ARRAY_NORMAL] = blend_normals
+    blend_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, blend_arrays, blend_shape_arrays)
+    var blend_mi := MeshInstance3D.new()
+    blend_mi.name = "BlendShapeMesh3D"
+    blend_mi.position = Vector3(-9.0, 0.5, 4.0)
+    blend_mi.mesh = blend_mesh
+    blend_mi.set_blend_shape_value(0, 0.5)
+    var blend_mat := StandardMaterial3D.new()
+    blend_mat.albedo_color = Color(0.3, 0.7, 1.0)
+    blend_mi.material_override = blend_mat
+    add_child(blend_mi)
+    print("GODOT_PS5_3D_BLENDSHAPE_READY")
 
     # PhysicalBone3D (ragdoll) attached to skeleton
     var phys_bone := PhysicalBone3D.new()

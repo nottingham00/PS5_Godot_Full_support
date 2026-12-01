@@ -145,7 +145,7 @@ jobs:
           print('GODOT_PS5_M28_3D_AND_PHYSICS_ARCHIVES_OK')
           PY
 
-      - name: Stage an isolated PPSA99847 3D test title
+      - name: Stage an isolated PPSA99848 3D test title
         run: |
           set -euo pipefail
           cp -a /tmp/devbridge/templates/simple-calc /tmp/godot-3d-app
@@ -182,10 +182,10 @@ jobs:
           from pathlib import Path
           root = Path('/tmp/godot-3d-app')
           data = json.loads((root/'sce_sys/param.json').read_text())
-          data.update(titleId='PPSA99847', conceptId='99847',
-                      contentId='UP9000-PPSA99847_00-GODOTGLES3CANVAS',
+          data.update(titleId='PPSA99848', conceptId='99848',
+                      contentId='UP9000-PPSA99848_00-GODOT3DTESTGAME',
                       contentVersion='01.000.022')
-          data['localizedParameters']['en-US']['titleName'] = 'Godot PS5 3D Smoke TESTBUILD v0.3.0'
+          data['localizedParameters']['en-US']['titleName'] = '3D TestGodot'
           (root/'sce_sys/param.json').write_text(json.dumps(data, indent=2) + '\n')
           base = Path('/tmp/devbridge/templates/simple-calc/GNUmakefile').read_text().splitlines()
           original = (root/'GNUmakefile').read_text()
@@ -200,7 +200,7 @@ jobs:
           original = original.replace('APP_STATIC_ARCHIVES := ',
               'APP_STATIC_ARCHIVES := .deps/ps5-opengl/libps5opengl-group.a ', 1)
           (root/'GNUmakefile').write_text('\n'.join(flags) + '\n' + original)
-          print('GODOT_PS5_M28_STAGED_PPSA99847_3D')
+          print('GODOT_PS5_M28_STAGED_PPSA99848_3D')
           PY
 
       - name: Native ELF link, weak-TLS fallback and signed ZIP
@@ -221,19 +221,19 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import hashlib, json, struct, zipfile
-          p = Path('/tmp/godot-3d-app/dist/PPSA99847.zip')
+          p = Path('/tmp/godot-3d-app/dist/PPSA99848.zip')
           assert p.is_file() and p.stat().st_size > 100_000
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               paths = z.namelist()
-              assert all(n.startswith('PPSA99847/') and '..' not in Path(n).parts for n in paths)
-              assert 'PPSA99847/eboot.bin' in paths
-              assert 'PPSA99847/assets/godot/visual-smoke.pck' in paths
-              assert 'PPSA99847/assets/godot/3d-smoke.pck' in paths
-              elf = z.read('PPSA99847/eboot.bin')
+              assert all(n.startswith('PPSA99848/') and '..' not in Path(n).parts for n in paths)
+              assert 'PPSA99848/eboot.bin' in paths
+              assert 'PPSA99848/assets/godot/visual-smoke.pck' in paths
+              assert 'PPSA99848/assets/godot/3d-smoke.pck' in paths
+              elf = z.read('PPSA99848/eboot.bin')
               assert len(elf) > 1_000_000 and elf[:4] == struct.pack('<I', 0x1d3d154f)
-              meta = json.loads(z.read('PPSA99847/sce_sys/param.json'))
-              assert meta['titleId'] == 'PPSA99847'
+              meta = json.loads(z.read('PPSA99848/sce_sys/param.json'))
+              assert meta['titleId'] == 'PPSA99848'
               assert meta['contentVersion'] == '01.000.022'
           print('GODOT_PS5_M28_SIGNED_3D_TESTBUILD_OK', hashlib.sha256(p.read_bytes()).hexdigest())
           PY
@@ -241,7 +241,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Godot-PS5-M28-3D-SMOKE-v0.3.0-PS5-HARDWARE-UNTESTED
-          path: /tmp/godot-3d-app/dist/PPSA99847.zip
+          path: /tmp/godot-3d-app/dist/PPSA99848.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
