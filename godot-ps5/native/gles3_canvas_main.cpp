@@ -227,7 +227,7 @@ int main(){
     load_present_mode();
     const GodotPS5GraphicsHooks hooks={open_context,present,close_context,gl_resolve};
     godot_ps5_set_graphics_hooks(&hooks);
-    constexpr char bundled[]="/app0/assets/godot/visual-smoke.pck";
+    constexpr char bundled[]="/app0/assets/godot/3d-smoke.pck";
     const std::string requested=godot_ps5::read_launch_txt();
     const bool external=!requested.empty() &&
         godot_ps5::trusted_external_path(requested) &&

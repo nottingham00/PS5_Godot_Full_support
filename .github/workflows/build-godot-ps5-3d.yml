@@ -150,7 +150,7 @@ jobs:
           set -euo pipefail
           cp -a /tmp/devbridge/templates/simple-calc /tmp/godot-3d-app
           mkdir -p /tmp/godot-3d-app/assets/godot
-          cp /tmp/m28-pck/3d-smoke.pck /tmp/godot-3d-app/assets/godot/visual-smoke.pck
+          cp /tmp/m28-pck/3d-smoke.pck /tmp/godot-3d-app/assets/godot/3d-smoke.pck
           cp /tmp/m28-pck/3d-smoke.pck /tmp/godot-3d-app/assets/godot/3d-smoke.pck
           python3 godot-ps5/scripts/stage_native_link.py \
             --godot /tmp/godot --app /tmp/godot-3d-app \
@@ -228,7 +228,7 @@ jobs:
               paths = z.namelist()
               assert all(n.startswith('PPSA99848/') and '..' not in Path(n).parts for n in paths)
               assert 'PPSA99848/eboot.bin' in paths
-              assert 'PPSA99848/assets/godot/visual-smoke.pck' in paths
+              assert 'PPSA99848/assets/godot/3d-smoke.pck' in paths
               assert 'PPSA99848/assets/godot/3d-smoke.pck' in paths
               elf = z.read('PPSA99848/eboot.bin')
               assert len(elf) > 1_000_000 and elf[:4] == struct.pack('<I', 0x1d3d154f)

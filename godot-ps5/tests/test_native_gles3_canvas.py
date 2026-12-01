@@ -8,7 +8,7 @@ for token in ("godot_ps5_set_graphics_hooks(&hooks)", "godot_ps5_run_pack(",
     assert token in native,token
 for token in ("GODOT_PS5_NATIVE_GLES3: '1'","GODOT_PS5_GLES3_ARCHIVES: '1'",
               "GODOT_PS5_DISPLAY_EXPERIMENT: '1'","PPSA99847",
-              "visual-smoke.pck","graphics_hooks_ps5.h","stage_native_link.py"):
+              "3d-smoke.pck","graphics_hooks_ps5.h","stage_native_link.py"):
     assert token in workflow,token
 
 assert "glDrawArrays(" not in native
@@ -16,7 +16,7 @@ assert "glTexImage2D(" not in native
 assert "gh release create" not in workflow
 for symbol in ('#include "pck_launch_config.hpp"', 'read_launch_txt()',
                'trusted_external_path(requested)', 'valid_godot4_pack(requested)',
-               'PACK_SOURCE=%s PACK=%s', 'BUNDLED_VISUAL', 'visual-smoke.pck'):
+               'PACK_SOURCE=%s PACK=%s', 'BUNDLED_VISUAL', '3d-smoke.pck'):
     assert symbol in native, symbol
 assert 'first_pack_in(' not in native, "Do not auto-load stale external content"
 assert "Godot-PS5-REAL-GLES3-Canvas-v0.1.2-" in workflow
